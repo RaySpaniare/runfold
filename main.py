@@ -27,23 +27,24 @@ def decode(encoded):
 
     # 单位数计数时固定步长提取，省去拆分以及逐项整数转换。
     one_byte = tuple(bytes((c,)) for c in LETTERS)
-    if len(encoded) == len(symbols) * 2 + 1:
+    if len(symbols) < 32:
+        # 短行直接展开，省去构建查找表的开销。
+        counts = encoded.translate(SEPARATORS).split()
+        pieces = [one_byte[c - 97] * int(n) for c, n in zip(symbols, counts)]
+    elif len(encoded) == len(symbols) * 2 + 1:
         small = tuple(tuple(letter * n for n in range(10)) for letter in one_byte)
         pieces = [small[c - 97][n - 48] for c, n in zip(symbols, encoded[1::2])]
     else:
         counts = encoded.translate(SEPARATORS).split()
-        if len(symbols) < 32:
-            pieces = [one_byte[c - 97] * int(n) for c, n in zip(symbols, counts)]
-        else:
-            common = tuple(str(n).encode("ascii") for n in range(1, 24))
-            short = tuple(
-                {token: letter * n for n, token in enumerate(common, 1)}
-                for letter in one_byte
-            )
-            pieces = [
-                short[c - 97].get(n) or one_byte[c - 97] * int(n)
-                for c, n in zip(symbols, counts)
-            ]
+        common = tuple(str(n).encode("ascii") for n in range(1, 24))
+        short = tuple(
+            {token: letter * n for n, token in enumerate(common, 1)}
+            for letter in one_byte
+        )
+        pieces = [
+            short[c - 97].get(n) or one_byte[c - 97] * int(n)
+            for c, n in zip(symbols, counts)
+        ]
     pieces.append(b"\n")
     return b"".join(pieces)
 
